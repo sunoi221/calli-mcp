@@ -3,14 +3,14 @@
 **English** | [日本語](README.ja.md)
 
 A minimal **example adapter** that exposes the [`calli`](https://github.com/sunoi221/calli)
-`phone` CLI as **MCP (Model Context Protocol) tools**.
+CLI as **MCP (Model Context Protocol) tools**.
 
 > **Important: this is not calli itself.**
 > calli is the general-purpose tool that makes a real phone line usable from a
 > CLI / local API. This project is one example of using that CLI from an AI
 > agent, and it is maintained separately. It does not depend on calli's Rust
 > crates or control protocol; it only invokes the public
-> `phone --json <command>` CLI as a subprocess.
+> `calli --json <command>` CLI as a subprocess.
 >
 > Whether MCP support belongs in calli's core, or whether MCP and the CLI should
 > be merged into one project, is **undecided**.
@@ -27,14 +27,16 @@ A minimal **example adapter** that exposes the [`calli`](https://github.com/suno
 MCP client (Claude Desktop / OpenCode, ...)
         │  MCP over stdio (JSON-RPC)
         ▼
-   calli-mcp  ──subprocess──▶  phone --json status|devices|calls|dial|...
+   calli-mcp  ──subprocess──▶  calli --json status|devices|calls|dial|...
                                       │ Unix socket
                                       ▼
                                    phoned ──▶ backend (mock / hfp)
 ```
 
-- The only boundary to upstream is **`phone`'s JSON output**.
-- The `phone` path is set with `--phone` or `CALLI_PHONE`.
+- The only boundary to upstream is **`calli`'s JSON output**.
+- The `calli` path is set with `--calli` or `CALLI_CLI`.
+- `--phone` and `CALLI_PHONE` are still accepted as deprecated aliases for
+  configurations written before calli renamed its CLI.
 - The socket is set with `--socket` or `CALLI_SOCKET` (calli's defaults also
   apply).
 - All logs go to stderr. stdout is reserved for MCP JSON-RPC.
@@ -67,15 +69,15 @@ calli-mcp --allow-dial
 ```
 
 Before enabling it, turn on **tool-call approval** in your MCP client. The
-`phone` CLI refuses to dial without `--yes` in non-interactive environments;
+`calli` CLI refuses to dial without `--yes` in non-interactive environments;
 this adapter treats the MCP client's approval as human confirmation and passes
 `--yes`.
 
 ## Requirements
 
 - calli side
-  - the `phone` binary (build it with `cargo build --release`, for example)
-  - `phoned` running (`phone serve` or `phoned`)
+  - the `calli` binary (build it with `cargo build --release`, for example)
+  - `phoned` running (`calli serve` or `phoned`)
   - for real calls, an HFP backend and a paired smartphone
 - this project
   - Python 3.11 or newer
@@ -105,20 +107,20 @@ cd path/to/calli
 cargo build --release
 
 # try with the mock backend
-./target/release/phoned --backend mock
+./target/release/callid --backend mock
 
 # use a real phone over HFP
-./target/release/phoned --backend hfp
+./target/release/callid --backend hfp
 ```
 
 ## Checking the setup
 
-Before wiring up an MCP client, confirm that the `phone` CLI is reachable:
+Before wiring up an MCP client, confirm that the `calli` CLI is reachable:
 
 ```sh
 cd path/to/calli-mcp
 
-CALLI_PHONE=/path/to/calli/target/release/phone \
+CALLI_CLI=/path/to/calli/target/release/calli \
 CALLI_SOCKET=/run/user/1000/calli/phoned.sock \
 uv run calli-mcp --check
 ```
@@ -126,7 +128,7 @@ uv run calli-mcp --check
 Example output:
 
 ```text
-phone:  /path/to/calli/target/release/phone
+calli:  /path/to/calli/target/release/calli
 socket: /run/user/1000/calli/phoned.sock
 dial:   disabled (CALLI_MCP_ALLOW_DIAL=1 to enable)
 status:
@@ -159,8 +161,8 @@ Both examples start the server over **stdio**. Point `command` at the
       "type": "local",
       "command": [
         "/path/to/calli-mcp/.venv/bin/calli-mcp",
-        "--phone",
-        "/path/to/calli/target/release/phone"
+        "--calli",
+        "/path/to/calli/target/release/calli"
       ],
       "enabled": true,
       "environment": {
@@ -181,8 +183,8 @@ Both examples start the server over **stdio**. Point `command` at the
     "calli": {
       "command": "/path/to/calli-mcp/.venv/bin/calli-mcp",
       "args": [
-        "--phone",
-        "/path/to/calli/target/release/phone"
+        "--calli",
+        "/path/to/calli/target/release/calli"
       ],
       "env": {
         "CALLI_SOCKET": "/run/user/1000/calli/phoned.sock"
@@ -198,16 +200,16 @@ Configure them to start:
 
 ```sh
 /path/to/calli-mcp/.venv/bin/calli-mcp \
-  --phone /path/to/calli/target/release/phone
+  --calli /path/to/calli/target/release/calli
 ```
 
-You can also pass `CALLI_SOCKET` / `CALLI_PHONE` as environment variables.
+You can also pass `CALLI_SOCKET` / `CALLI_CLI` as environment variables.
 
 ## Design boundary
 
 - It does not use calli's Rust crates, `calli-core` types, or the Unix socket
   protocol directly.
-- It only uses `phone`'s public CLI and `--json` output. It is also a test of
+- It only uses `calli`'s public CLI and `--json` output. It is also a test of
   whether calli's CLI is genuinely reusable from other languages and separate
   projects.
 - As a result it is insulated from calli's internal changes, but it does follow
@@ -218,15 +220,15 @@ You can also pass `CALLI_SOCKET` / `CALLI_PHONE` as environment variables.
 
 ## Not implemented / limitations
 
-- `phone watch` event subscription is not supported. Each MCP tool call is a
+- `calli watch` event subscription is not supported. Each MCP tool call is a
   short, self-contained operation.
-- Call audio (the `phone audio` WebSocket) is not handled through MCP.
+- Call audio (the `calli audio` WebSocket) is not handled through MCP.
 - MCP resources and prompts are not implemented (tools only).
 - There is no authentication; it assumes local stdio.
 - One call at a time, like calli.
-- It returns `phone`'s JSON as-is, so it must follow schema changes on the calli
+- It returns `calli`'s JSON as-is, so it must follow schema changes on the calli
   side.
-- Real phone calls, incoming calls and answering are unverified in this
+- Real calli calls, incoming calls and answering are unverified in this
   environment. See calli's `docs/PROGRESS.md` for calli's own verification
   status.
 
@@ -236,7 +238,7 @@ Whether MCP support belongs in calli's core is undecided. Possible futures:
 
 - keep this repository as an independent adapter
 - import it into calli's `adapters/` as an example
-- integrate the MCP server into calli's binary (for example `phone mcp`)
+- integrate the MCP server into calli's binary (for example `calli mcp`)
 
 For now the core stays a general-purpose CLI and MCP stays a separate example.
 
@@ -246,7 +248,7 @@ For now the core stays a general-purpose CLI and MCP stays a separate example.
 uv run --extra dev pytest
 ```
 
-The tests need neither hardware nor a real daemon. They create a fake `phone`
+The tests need neither hardware nor a real daemon. They create a fake `calli`
 script in a temporary directory and check CLI output parsing plus MCP tool
 registration and invocation.
 

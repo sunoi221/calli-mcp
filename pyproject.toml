@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "calli-mcp"
 version = "0.1.0"
-description = "Minimal MCP server example that exposes the calli `phone` CLI as tools"
+description = "Minimal MCP server example that exposes the calli CLI as tools"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

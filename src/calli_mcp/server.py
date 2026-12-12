@@ -1,10 +1,10 @@
-"""MCP tool definitions for the calli `phone` CLI.
+"""MCP tool definitions for the calli CLI.
 
 Every tool is a thin, stateless translation:
 
-    MCP tool call  ->  `phone --json <command>`  ->  JSON result
+    MCP tool call  ->  `calli --json <command>`  ->  JSON result
 
-There is no event subscription (`phone watch`) and no audio transport here;
+There is no event subscription (`calli watch`) and no audio transport here;
 those need a long-lived connection and are outside this minimal example.
 """
 

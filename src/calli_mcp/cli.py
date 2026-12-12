@@ -1,7 +1,7 @@
 """Command line entry point for the calli MCP example adapter.
 
 Run without arguments to serve MCP over stdio (what MCP clients spawn).
-`--check` runs `phone status` once for a quick smoke test.
+`--check` runs `calli status` once for a quick smoke test.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import os
 import sys
 
 from . import __version__
-from .calli import DEFAULT_TIMEOUT, CalliCli, default_phone
+from .calli import DEFAULT_TIMEOUT, CalliCli, default_calli
 from .server import DIAL_ENV, create_server, dial_allowed
 
 log = logging.getLogger("calli_mcp")
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-    cli = CalliCli(phone=args.phone, socket=args.socket, timeout=args.timeout)
+    cli = CalliCli(calli=args.calli, socket=args.socket, timeout=args.timeout)
     allow_dial = True if args.allow_dial else None
     server = create_server(cli, allow_dial=allow_dial)
     try:
@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="calli-mcp",
         description=(
-            "Expose the calli `phone` CLI as MCP tools over stdio. "
+            "Expose the calli CLI as MCP tools over stdio. "
             "This is an example adapter, not part of calli."
         ),
         epilog=(
@@ -63,24 +63,30 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--check",
         action="store_true",
-        help="run `phone status` once and exit (smoke test, no MCP client)",
+        help="run `calli status` once and exit (smoke test, no MCP client)",
     )
     parser.add_argument(
+        "--calli",
         "--phone",
-        default=default_phone(),
-        help="path to the calli `phone` binary (default: CALLI_PHONE or `phone`)",
+        dest="calli",
+        metavar="PATH",
+        default=default_calli(),
+        help=(
+            "path to the calli binary (default: CALLI_CLI or `calli`; "
+            "`--phone` is a deprecated alias)"
+        ),
     )
     parser.add_argument(
         "--socket",
         default=os.environ.get("CALLI_SOCKET"),
-        help="phoned Unix socket, passed through as `phone --socket` "
+        help="phoned Unix socket, passed through as `calli --socket` "
         "(default: CALLI_SOCKET or calli's own default)",
     )
     parser.add_argument(
         "--timeout",
         type=float,
         default=DEFAULT_TIMEOUT,
-        help=f"seconds to wait for each `phone` call (default: {DEFAULT_TIMEOUT:.0f})",
+        help=f"seconds to wait for each `calli` call (default: {DEFAULT_TIMEOUT:.0f})",
     )
     parser.add_argument(
         "--allow-dial",
@@ -94,9 +100,9 @@ def _parser() -> argparse.ArgumentParser:
 
 
 async def _check(args: argparse.Namespace) -> int:
-    cli = CalliCli(phone=args.phone, socket=args.socket, timeout=args.timeout)
+    cli = CalliCli(calli=args.calli, socket=args.socket, timeout=args.timeout)
     enabled = dial_allowed(True if args.allow_dial else None)
-    print(f"phone:  {cli.phone}")
+    print(f"calli:  {cli.calli}")
     print(f"socket: {cli.socket or '(calli default)'}")
     print(
         f"dial:   {'enabled' if enabled else 'disabled (' + DIAL_ENV + '=1 to enable)'}"

@@ -1,8 +1,8 @@
-"""Run the calli `phone` CLI and parse its JSON output.
+"""Run the calli CLI and parse its JSON output.
 
-The adapter deliberately treats `phone` as a black box:
+The adapter deliberately treats `calli` as a black box:
 
-    phone --json <command> [args...]
+    calli --json <command> [args...]
 
 This keeps the example independent of calli's Rust crates and control
 protocol. The public contract used here is only the documented CLI in calli's
@@ -33,7 +33,7 @@ class CalliError:
 
 @dataclass(frozen=True)
 class CalliResult:
-    """Outcome of one `phone` invocation."""
+    """Outcome of one `calli` invocation."""
 
     ok: bool
     data: Any
@@ -42,21 +42,25 @@ class CalliResult:
     stderr: str
 
 
-def default_phone() -> str:
-    """Executable name to run (override with `CALLI_PHONE`)."""
-    return os.environ.get("CALLI_PHONE") or "phone"
+def default_calli() -> str:
+    """Executable name to run (override with `CALLI_CLI`).
+
+    `CALLI_PHONE` is still accepted as a deprecated fallback from before the
+    CLI was renamed from `phone` to `calli`.
+    """
+    return os.environ.get("CALLI_CLI") or os.environ.get("CALLI_PHONE") or "calli"
 
 
 class CalliCli:
-    """Asynchronous wrapper around the `phone` executable."""
+    """Asynchronous wrapper around the `calli` executable."""
 
     def __init__(
         self,
-        phone: str | None = None,
+        calli: str | None = None,
         socket: str | None = None,
         timeout: float = DEFAULT_TIMEOUT,
     ) -> None:
-        self.phone = phone or default_phone()
+        self.calli = calli or default_calli()
         self.socket = socket or None
         self.timeout = timeout
 
@@ -81,8 +85,8 @@ class CalliCli:
         return await self.run("hangup")
 
     async def run(self, *args: str) -> CalliResult:
-        """Invoke `phone --json ...` once and normalize the result."""
-        command = [self.phone, "--json"]
+        """Invoke `calli --json ...` once and normalize the result."""
+        command = [self.calli, "--json"]
         if self.socket:
             command += ["--socket", self.socket]
         command += list(args)
@@ -95,19 +99,19 @@ class CalliCli:
             )
         except FileNotFoundError:
             return _failure(
-                "phone_not_found",
-                f"cannot run `{self.phone}`: executable not found",
+                "calli_not_found",
+                f"cannot run `{self.calli}`: executable not found",
                 hint=(
-                    "install calli and put `phone` on PATH, or set CALLI_PHONE "
+                    "install calli and put `calli` on PATH, or set CALLI_CLI "
                     "to the binary (for example "
-                    "/path/to/calli/target/release/phone)"
+                    "/path/to/calli/target/release/calli)"
                 ),
             )
         except OSError as error:
             return _failure(
-                "phone_not_found",
-                f"cannot run `{self.phone}`: {error}",
-                hint="set CALLI_PHONE to the calli `phone` binary",
+                "calli_not_found",
+                f"cannot run `{self.calli}`: {error}",
+                hint="set CALLI_CLI to the calli binary",
             )
 
         try:
@@ -119,8 +123,8 @@ class CalliCli:
             await process.wait()
             return _failure(
                 "timeout",
-                f"`{self.phone}` did not answer within {self.timeout:.1f}s",
-                hint="check that phoned is responsive (`phone status`)",
+                f"`{self.calli}` did not answer within {self.timeout:.1f}s",
+                hint="check that phoned is responsive (`calli status`)",
             )
 
         stderr_text = stderr.decode("utf-8", errors="replace").strip()
@@ -136,12 +140,12 @@ class CalliCli:
                 stderr=stderr_text,
             )
 
-        # `phone --json` prints {"ok":false,"error":{...}} on command failures.
+        # `calli --json` prints {"ok":false,"error":{...}} on command failures.
         if isinstance(payload, dict) and payload.get("ok") is False:
             error = payload.get("error") or {}
             return _failure(
                 str(error.get("code", "cli_error")),
-                str(error.get("message", "`phone` reported an error")),
+                str(error.get("message", "`calli` reported an error")),
                 hint=_optional_str(error.get("hint")),
                 exit_code=process.returncode,
                 stderr=stderr_text,
@@ -151,18 +155,18 @@ class CalliCli:
             return _failure(
                 "daemon_unreachable",
                 stderr_text or "cannot reach phoned",
-                hint="start the daemon with `phone serve` or `phoned`",
+                hint="start the daemon with `calli serve` or `phoned`",
                 exit_code=process.returncode,
                 stderr=stderr_text,
             )
 
         detail = (
-            stderr_text or stdout_text or f"`phone` exited with {process.returncode}"
+            stderr_text or stdout_text or f"`calli` exited with {process.returncode}"
         )
         return _failure(
             "cli_error",
             detail,
-            hint="run `calli-mcp check` (or `phone status`) to debug",
+            hint="run `calli-mcp check` (or `calli status`) to debug",
             exit_code=process.returncode,
             stderr=stderr_text,
         )

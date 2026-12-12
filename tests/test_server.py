@@ -16,8 +16,8 @@ EXPECTED_TOOLS = {
 }
 
 
-async def test_server_exposes_expected_tools(phone_ok: str) -> None:
-    server = create_server(CalliCli(phone=phone_ok), allow_dial=False)
+async def test_server_exposes_expected_tools(calli_ok: str) -> None:
+    server = create_server(CalliCli(calli=calli_ok), allow_dial=False)
 
     tools = {tool.name: tool for tool in await server.list_tools()}
 
@@ -27,8 +27,8 @@ async def test_server_exposes_expected_tools(phone_ok: str) -> None:
     assert "billable" in (tools["calli_dial"].description or "")
 
 
-async def test_status_tool_returns_structured_data(phone_ok: str) -> None:
-    server = create_server(CalliCli(phone=phone_ok), allow_dial=False)
+async def test_status_tool_returns_structured_data(calli_ok: str) -> None:
+    server = create_server(CalliCli(calli=calli_ok), allow_dial=False)
 
     result = await server.call_tool("calli_status", {})
 
@@ -41,31 +41,31 @@ async def test_status_tool_returns_structured_data(phone_ok: str) -> None:
     }
 
 
-async def test_devices_tool(phone_ok: str) -> None:
-    server = create_server(CalliCli(phone=phone_ok), allow_dial=False)
+async def test_devices_tool(calli_ok: str) -> None:
+    server = create_server(CalliCli(calli=calli_ok), allow_dial=False)
 
     result = await server.call_tool("calli_devices", {})
 
     assert result.structured_content["devices"][0]["id"] == "mock-0"
 
 
-async def test_dial_is_disabled_by_default(phone_ok: str) -> None:
-    server = create_server(CalliCli(phone=phone_ok), allow_dial=False)
+async def test_dial_is_disabled_by_default(calli_ok: str) -> None:
+    server = create_server(CalliCli(calli=calli_ok), allow_dial=False)
 
     with pytest.raises(ToolError, match="dialing is disabled"):
         await server.call_tool("calli_dial", {"number": "+819012345678"})
 
 
-async def test_dial_when_allowed(phone_ok: str) -> None:
-    server = create_server(CalliCli(phone=phone_ok), allow_dial=True)
+async def test_dial_when_allowed(calli_ok: str) -> None:
+    server = create_server(CalliCli(calli=calli_ok), allow_dial=True)
 
     result = await server.call_tool("calli_dial", {"number": "+819012345678"})
 
     assert result.structured_content["call"]["number"] == "+819012345678"
 
 
-async def test_cli_error_becomes_tool_error(phone_error: str) -> None:
-    server = create_server(CalliCli(phone=phone_error), allow_dial=False)
+async def test_cli_error_becomes_tool_error(calli_error: str) -> None:
+    server = create_server(CalliCli(calli=calli_error), allow_dial=False)
 
     with pytest.raises(ToolError, match=r"error\[busy\]"):
         await server.call_tool("calli_status", {})
@@ -86,20 +86,29 @@ def test_dial_flag_from_environment(monkeypatch) -> None:
     assert dial_allowed(False) is False
 
 
-def test_check_command_succeeds(phone_ok: str, capsys) -> None:
+def test_check_command_succeeds(calli_ok: str, capsys) -> None:
     from calli_mcp.cli import main
 
-    assert main(["--phone", phone_ok, "--check"]) == 0
+    assert main(["--calli", calli_ok, "--check"]) == 0
 
     output = capsys.readouterr().out
     assert '"backend": "mock"' in output
     assert "dial:   disabled" in output
 
 
-def test_check_command_reports_cli_error(phone_error: str, capsys) -> None:
+def test_check_accepts_deprecated_phone_flag(calli_ok: str, capsys) -> None:
     from calli_mcp.cli import main
 
-    assert main(["--phone", phone_error, "--check"]) == 1
+    assert main(["--phone", calli_ok, "--check"]) == 0
+
+    output = capsys.readouterr().out
+    assert '"backend": "mock"' in output
+
+
+def test_check_command_reports_cli_error(calli_error: str, capsys) -> None:
+    from calli_mcp.cli import main
+
+    assert main(["--calli", calli_error, "--check"]) == 1
 
     captured = capsys.readouterr()
     assert "error[busy]" in captured.err
