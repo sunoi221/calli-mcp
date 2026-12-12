@@ -6,11 +6,11 @@ import pytest
 
 
 @pytest.fixture
-def make_phone(tmp_path) -> Callable[[str], str]:
-    """Write an executable fake `phone` script and return its path."""
+def make_calli(tmp_path) -> Callable[[str], str]:
+    """Write an executable fake `calli` script and return its path."""
 
     def _make(body: str) -> str:
-        path = tmp_path / "phone"
+        path = tmp_path / "calli"
         path.write_text("#!/usr/bin/env python3\n" + body, encoding="utf-8")
         path.chmod(0o755)
         return str(path)
@@ -19,8 +19,8 @@ def make_phone(tmp_path) -> Callable[[str], str]:
 
 
 @pytest.fixture
-def phone_ok(make_phone) -> str:
-    return make_phone(
+def calli_ok(make_calli) -> str:
+    return make_calli(
         """
 import json
 import sys
@@ -63,8 +63,8 @@ else:
 
 
 @pytest.fixture
-def phone_error(make_phone) -> str:
-    return make_phone(
+def calli_error(make_calli) -> str:
+    return make_calli(
         """
 import json
 import sys
@@ -72,7 +72,7 @@ import sys
 print(json.dumps({"ok": False, "error": {
     "code": "busy",
     "message": "another call is already in progress",
-    "hint": "hang up the current call first: `phone hangup`",
+    "hint": "hang up the current call first: `calli hangup`",
 }}))
 sys.exit(1)
 """

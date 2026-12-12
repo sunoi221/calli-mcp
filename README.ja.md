@@ -2,14 +2,14 @@
 
 [English](README.md) | **日本語**
 
-calli の `phone` CLI を **MCP (Model Context Protocol) のツール**として公開する、
+calli の CLI (`calli`) を **MCP (Model Context Protocol) のツール**として公開する、
 最小構成の**応用例**です。
 
 > **重要: これは calli 本体ではありません。**
 > calli 本体は「電話を CLI / ローカル API から扱える汎用ツール」です。
 > このプロジェクトは、その汎用 CLI を AI エージェントから使うための一例であり、
 > 別プロジェクトとして管理します。calli の Rust クレートや制御プロトコルには
-> 依存せず、公開されている `phone --json <command>` だけを subprocess で呼びます。
+> 依存せず、公開されている `calli --json <command>` だけを subprocess で呼びます。
 >
 > MCP 連携を calli 本体に含めるか、将来 MCP と CLI を同じプロジェクトへ統合するかは
 > **未定**です（現時点では決めていません）。
@@ -25,14 +25,16 @@ calli の `phone` CLI を **MCP (Model Context Protocol) のツール**として
 MCP クライアント (Claude Desktop / OpenCode など)
         │  MCP over stdio (JSON-RPC)
         ▼
-   calli-mcp  ──subprocess──▶  phone --json status|devices|calls|dial|...
+   calli-mcp  ──subprocess──▶  calli --json status|devices|calls|dial|...
                                       │ Unix socket
                                       ▼
                                    phoned ──▶ backend (mock / hfp)
 ```
 
-- 上流の境界は **`phone` CLI の JSON 出力だけ**です。
-- `phone` の場所は `--phone` または `CALLI_PHONE` で指定します。
+- 上流の境界は **`calli` CLI の JSON 出力だけ**です。
+- `calli` の場所は `--calli` または `CALLI_CLI` で指定します。
+- calli の CLI 名変更前に書いた設定向けに、`--phone` と `CALLI_PHONE` も
+  非推奨の別名として受け付けます。
 - ソケットは `--socket` または `CALLI_SOCKET` で指定します（calli 側の既定値も使えます）。
 - ログはすべて stderr に出します。stdout は MCP の JSON-RPC 専用です。
 
@@ -64,14 +66,14 @@ calli-mcp --allow-dial
 ```
 
 有効化する前に、MCP クライアント側で**ツール呼び出しの承認**を有効にしてください。
-`phone` CLI 自体は非対話環境で `--yes` なしの発信を拒否しますが、このアダプタは
+`calli` CLI 自体は非対話環境で `--yes` なしの発信を拒否しますが、このアダプタは
 MCP クライアントの承認を人間の確認とみなして `--yes` を付けます。
 
 ## 必要環境
 
 - calli 側
-  - `phone` バイナリ（`cargo build --release` などでビルド）
-  - `phoned` が起動している（`phone serve` または `phoned`）
+  - `calli` バイナリ（`cargo build --release` などでビルド）
+  - `phoned` が起動している（`calli serve` または `phoned`）
   - 実発信する場合は HFP バックエンドとペアリング済みのスマートフォン
 - このプロジェクト側
   - Python 3.11 以上
@@ -101,20 +103,20 @@ cd path/to/calli
 cargo build --release
 
 # モックで試す場合
-./target/release/phoned --backend mock
+./target/release/callid --backend mock
 
 # 実機の HFP で試す場合
-./target/release/phoned --backend hfp
+./target/release/callid --backend hfp
 ```
 
 ## 動作確認
 
-MCP クライアントにつなぐ前に、`phone` CLI が見えることを確認します。
+MCP クライアントにつなぐ前に、`calli` CLI が見えることを確認します。
 
 ```sh
 cd path/to/calli-mcp
 
-CALLI_PHONE=/path/to/calli/target/release/phone \
+CALLI_CLI=/path/to/calli/target/release/calli \
 CALLI_SOCKET=/run/user/1000/calli/phoned.sock \
 uv run calli-mcp --check
 ```
@@ -122,7 +124,7 @@ uv run calli-mcp --check
 出力例:
 
 ```text
-phone:  /path/to/calli/target/release/phone
+calli:  /path/to/calli/target/release/calli
 socket: /run/user/1000/calli/phoned.sock
 dial:   disabled (CALLI_MCP_ALLOW_DIAL=1 to enable)
 status:
@@ -154,8 +156,8 @@ status:
       "type": "local",
       "command": [
         "/path/to/calli-mcp/.venv/bin/calli-mcp",
-        "--phone",
-        "/path/to/calli/target/release/phone"
+        "--calli",
+        "/path/to/calli/target/release/calli"
       ],
       "enabled": true,
       "environment": {
@@ -176,8 +178,8 @@ status:
     "calli": {
       "command": "/path/to/calli-mcp/.venv/bin/calli-mcp",
       "args": [
-        "--phone",
-        "/path/to/calli/target/release/phone"
+        "--calli",
+        "/path/to/calli/target/release/calli"
       ],
       "env": {
         "CALLI_SOCKET": "/run/user/1000/calli/phoned.sock"
@@ -193,16 +195,16 @@ status:
 
 ```sh
 /path/to/calli-mcp/.venv/bin/calli-mcp \
-  --phone /path/to/calli/target/release/phone
+  --calli /path/to/calli/target/release/calli
 ```
 
-`CALLI_SOCKET` / `CALLI_PHONE` を環境変数で渡しても構いません。
+`CALLI_SOCKET` / `CALLI_CLI` を環境変数で渡しても構いません。
 
 ## 設計上の境界
 
 - calli 本体の Rust クレート、`calli-core` の型、Unix ソケットのプロトコルは
   直接使いません。
-- 使うのは `phone` の公開 CLI と `--json` 出力だけです。これは「calli の CLI が
+- 使うのは `calli` の公開 CLI と `--json` 出力だけです。これは「calli の CLI が
   他言語・別プロジェクトから汎用的に使えるか」を確かめる実装でもあります。
 - そのため calli 側の内部変更には影響されにくい一方、CLI の JSON 形が変わると
   影響を受けます。形は calli の `docs/protocol.md` に記載されています。
@@ -210,13 +212,13 @@ status:
 
 ## 未実装・制約
 
-- `phone watch` のイベント購読は未対応です。MCP のツール呼び出しは 1 回ごとに
+- `calli watch` のイベント購読は未対応です。MCP のツール呼び出しは 1 回ごとに
   完了する短い処理として実装しています。
-- 通話音声（`phone audio` の WebSocket）は MCP 経由で扱いません。
+- 通話音声（`calli audio` の WebSocket）は MCP 経由で扱いません。
 - MCP の resources / prompts は未実装です（tools のみ）。
 - 認証はありません。ローカルの stdio 前提です。
 - 同時通話は calli 側と同じく 1 本です。
-- `phone` の JSON 出力をそのまま返すため、calli 側のスキーマ変更には追従が必要です。
+- `calli` の JSON 出力をそのまま返すため、calli 側のスキーマ変更には追従が必要です。
 - 実機の電話・着信・応答はこの環境では未検証です。calli 本体の検証状況は
   calli の `docs/PROGRESS.md` を参照してください。
 
@@ -226,7 +228,7 @@ calli 本体に MCP 連携を含めるかは決めていません。将来、次
 
 - このリポジトリを独立したアダプタとして維持する
 - calli の `adapters/` に例として取り込む
-- MCP サーバーを calli 本体のバイナリ（例: `phone mcp`）に統合する
+- MCP サーバーを calli 本体のバイナリ（例: `calli mcp`）に統合する
 
 どれにするかは未定です。現時点では、calli 本体は汎用 CLI のままにし、
 MCP はその応用例として切り離しておきます。
@@ -237,7 +239,7 @@ MCP はその応用例として切り離しておきます。
 uv run --extra dev pytest
 ```
 
-テストは実機・実デーモン不要です。偽の `phone` スクリプトを一時ディレクトリに
+テストは実機・実デーモン不要です。偽の `calli` スクリプトを一時ディレクトリに
 作って、CLI 出力の解釈と MCP ツールの登録・呼び出しを確認します。
 
 ## コントリビューション
