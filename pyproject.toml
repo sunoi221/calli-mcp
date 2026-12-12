@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "calli-mcp"
+version = "0.1.0"
+description = "Minimal MCP server example that exposes the calli `phone` CLI as tools"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "calli contributors" }]
+dependencies = [
+    "mcp>=2.3,<3",
+]
+
+[project.urls]
+Repository = "https://github.com/sunoi221/calli-mcp"
+Upstream = "https://github.com/sunoi221/calli"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+calli-mcp = "calli_mcp.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/calli_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
