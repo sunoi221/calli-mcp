@@ -4,8 +4,9 @@
 
 ## Verification
 
-- [ ] `uv run --extra dev pytest`
-- [ ] `uv run --extra dev ruff check .`
+<!-- CI runs `pytest` and `ruff check` automatically. Describe only what CI
+cannot check. -->
+
 - [ ] checked against a real `calli` CLI / `phoned` (describe below)
 
 What was verified:
