@@ -16,13 +16,14 @@ calli の CLI (`calli`) を **MCP (Model Context Protocol) のツール**とし�
 
 > **状態: 実験的（MVP）**
 > MCP stdio サーバーとして動作し、`status` / `devices` / `calls` / `dial` /
-> `answer` / `hangup` をツール化しています。実機の電話での確認はこの環境では
-> 行っていません。モックのデーモンと偽 CLI を使ったテストのみです。
+> `answer` / `hangup` をツール化しています。実機の電話への発信は HFP 経由で
+> Claude Code から確認済みです（Debian、Android 10）。MCP 経由の着信・応答・
+> 通話音声は未確認です。自動テストはモックのデーモンと偽 CLI のみを使います。
 
 ## 構成
 
 ```text
-MCP クライアント (Claude Desktop / OpenCode など)
+MCP クライアント (Claude Code / Claude Desktop / OpenCode など)
         │  MCP over stdio (JSON-RPC)
         ▼
    calli-mcp  ──subprocess──▶  calli --json status|devices|calls|dial|...
@@ -210,6 +211,17 @@ status:
   影響を受けます。形は calli の `docs/protocol.md` に記載されています。
 - アダプタは別プロセス・別言語でよい、という calli の設計方針に沿った例です。
 
+## 検証記録
+
+実機検証は手動で、テスト用番号のみを使います。端末を特定する情報や電話番号は
+記録しません。
+
+| 日付 | 環境 | 内容 | 結果 |
+|---|---|---|---|
+| 2026-12-15 | Debian (x86_64)、Android 10 端末（HFP）、Claude Code | Claude Code から `calli_dial` でテスト用番号へ発信 | テスト用番号への実発信が成功。このテストでは他の MCP ツール・応答・通話音声は未確認 |
+
+下記の自動テストは実機不要で、モックのデーモンと偽 CLI で確認した内容を記録しています。
+
 ## 未実装・制約
 
 - `calli watch` のイベント購読は未対応です。MCP のツール呼び出しは 1 回ごとに
@@ -219,8 +231,9 @@ status:
 - 認証はありません。ローカルの stdio 前提です。
 - 同時通話は calli 側と同じく 1 本です。
 - `calli` の JSON 出力をそのまま返すため、calli 側のスキーマ変更には追従が必要です。
-- 実機の電話・着信・応答はこの環境では未検証です。calli 本体の検証状況は
-  calli の `docs/PROGRESS.md` を参照してください。
+- `calli_dial` による実機への発信は HFP 経由で確認済みです。MCP 経由の着信・
+  応答・通話音声は未検証です。[検証記録](#検証記録) と calli の
+  `docs/PROGRESS.md` を参照してください。
 
 ## 今後の扱い（未定）
 

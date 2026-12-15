@@ -17,14 +17,15 @@ CLI as **MCP (Model Context Protocol) tools**.
 
 > **Status: experimental (MVP)**
 > It runs as an MCP stdio server and exposes `status` / `devices` / `calls` /
-> `dial` / `answer` / `hangup` as tools. It has not been tested against a real
-> phone in this development environment; only a mock daemon and a fake CLI are
-> used in the tests.
+> `dial` / `answer` / `hangup` as tools. Outgoing calls have been verified from
+> Claude Code against a real phone over HFP (Debian, Android 10). Incoming
+> calls, answering and call audio are not verified through MCP. The automated
+> tests use only a mock daemon and a fake CLI.
 
 ## Architecture
 
 ```text
-MCP client (Claude Desktop / OpenCode, ...)
+MCP client (Claude Code / Claude Desktop / OpenCode, ...)
         │  MCP over stdio (JSON-RPC)
         ▼
    calli-mcp  ──subprocess──▶  calli --json status|devices|calls|dial|...
@@ -218,6 +219,18 @@ You can also pass `CALLI_SOCKET` / `CALLI_CLI` as environment variables.
 - It follows calli's design principle that adapters can be separate processes in
   separate languages.
 
+## Verification
+
+Hardware verification is manual and uses only test numbers. No device
+identifiers or phone numbers are recorded here.
+
+| Date | Environment | What | Result |
+|---|---|---|---|
+| 2026-12-15 | Debian (x86_64), Android 10 device over HFP, Claude Code | `calli_dial` from Claude Code to a test number | A real call was placed to the test number. Other MCP tools, answering and call audio were not part of this test |
+
+The automated tests below do not need hardware; they record the cases checked
+with a mock daemon and a fake CLI.
+
 ## Not implemented / limitations
 
 - `calli watch` event subscription is not supported. Each MCP tool call is a
@@ -228,9 +241,10 @@ You can also pass `CALLI_SOCKET` / `CALLI_CLI` as environment variables.
 - One call at a time, like calli.
 - It returns `calli`'s JSON as-is, so it must follow schema changes on the calli
   side.
-- Real calli calls, incoming calls and answering are unverified in this
-  environment. See calli's `docs/PROGRESS.md` for calli's own verification
-  status.
+- Outgoing calls through `calli_dial` have been verified on a real phone over
+  HFP. Incoming calls, answering and call audio through MCP are unverified. See
+  [Verification](#verification) and calli's `docs/PROGRESS.md` for calli's own
+  verification status.
 
 ## Future direction (undecided)
 
